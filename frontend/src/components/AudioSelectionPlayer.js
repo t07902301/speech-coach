@@ -38,6 +38,7 @@ const AudioSelectinPlayer = () => {
 
   const handleFileChange = (event) => {
     const file = event.target.files[0];
+    // TODO: load audio file into buffer, all the following audio clip playback will be based on this buffer
     if (file) {
       setSelectedFile(file);
       // Create a local URL so the browser can play the file before/after upload
@@ -183,57 +184,58 @@ const AudioSelectinPlayer = () => {
       </button>
 
       {transcriptionClips && (
-  <div style={styles.results}>
-    <h3>Clips (Click to Play)</h3>
-    {transcriptionClips.map((segment, index) => (
-      <div key={index} style={styles.segmentCard}>
-        <div style={styles.segmentHeader}>
-          <span style={styles.timeLabel}>
-            {displayTime(segment.start)} - {displayTime(segment.end)}
-          </span>
-          <div style={{ display: 'flex', gap: '10px' }}>
-            <button 
-              onClick={() => playClip(segment.start, segment.end)}
-              style={styles.playBtn}
-            >
-              ▶ Play Clip
-            </button>
-            {/* New Toggle Button */}
-            <button 
-              onClick={() => toggleText(index)}
-              style={styles.textBtn} // Add a style for this
-            >
-              {visibleSegments[index] ? "Hide Text" : "Show Text"}
-            </button>
-          </div>
+        <div style={styles.results}>
+          <h3>Clips (Click to Play)</h3>
+          {transcriptionClips.map((segment, index) => (
+            <div key={index} style={styles.segmentCard}>
+              <div style={styles.segmentHeader}>
+                <span style={styles.timeLabel}>
+                  {displayTime(segment.start)} - {displayTime(segment.end)}
+                </span>
+                <div style={{ display: 'flex', gap: '10px' }}>
+                  <button 
+                    onClick={() => playClip(segment.start, segment.end)}
+                    style={styles.playBtn}
+                  >
+                    ▶ Play Clip
+                  </button>
+                  {/* New Toggle Button */}
+                  <button 
+                    onClick={() => toggleText(index)}
+                    style={styles.textBtn} // Add a style for this
+                  >
+                    {visibleSegments[index] ? "Hide Text" : "Show Text"}
+                  </button>
+                </div>
+              </div>
+
+              {/* Conditional Rendering: Only show if the index is true in state */}
+              {visibleSegments[index] && (
+                  <p 
+                    onMouseUp={() => handleTextSelection(segment, index)}
+                    style={styles.segmentText}
+                  >
+                    {segment.text}
+                  </p>
+              )}
+
+              {/* Floating Action Button for Selection, Only Display this Button in the Selected Segment */}
+              {selectionData &&  selectionData.index == index && (
+                <div style={styles.popover}>
+                  <button 
+                    onClick={() => playClip(selectionData.start, selectionData.end)}
+                    style={styles.floatingBtn}
+                  >
+                    ▶ Play "{selectionData.text.substring(0, 20)}..."
+                  </button>
+                  <button onClick={() => setSelectionData(null)} style={styles.closeBtn}>✕</button>
+                  {/* audio workspace */}
+                </div>
+              )} 
+            </div>
+          ))} 
         </div>
-
-        {/* Conditional Rendering: Only show if the index is true in state */}
-        {visibleSegments[index] && (
-            <p 
-              onMouseUp={() => handleTextSelection(segment, index)}
-              style={styles.segmentText}
-              >
-              {segment.text}
-            </p>
-        )}
-
-        {/* Floating Action Button for Selection, Only Display this Button in the Selected Segment */}
-        {selectionData &&  selectionData.index == index && (
-          <div style={styles.popover}>
-            <button 
-              onClick={() => playClip(selectionData.start, selectionData.end)}
-              style={styles.floatingBtn}
-            >
-              ▶ Play "{selectionData.text.substring(0, 20)}..."
-            </button>
-            <button onClick={() => setSelectionData(null)} style={styles.closeBtn}>✕</button>
-          </div>
-        )} 
-      </div>
-    ))} 
-  </div>
-)}
+      )}
     </div>
   );
 };
