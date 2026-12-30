@@ -100,6 +100,7 @@ def transcribe_audio_clip():
 
     audio_file = request.files["audio"]
 
+    # TODO: make clips optional
     clip_option = request.form.get("clip_option", "sentence")  # default to sentence if not provided
 
     try:
