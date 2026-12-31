@@ -152,7 +152,6 @@ def clip_speech_to_text(audio: FileStorage) -> List[dict]:
                     }
                 )
             return diarization_segments
-            raise Exception("No words are found in the transcription.")
     except Exception as e:
         raise Exception(str(e))
     finally:
