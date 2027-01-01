@@ -1,25 +1,43 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import WaveSurfer from 'wavesurfer.js';
 import RecordPlugin from 'wavesurfer.js/dist/plugins/record.js';
 
-export default function AudioRecorder({upliftQueryAudioUrl = () => {}}) {
-  const [record, setRecord] = useState(null);
-  const [progress, setProgress] = useState('00:00');
-  const [recordedUrl, setRecordedUrl] = useState(null);
-  
+type RecordingStatus = 'idle' | 'recording' | 'paused';
+
+interface AudioRecorderProps {
+  upliftQueryAudioUrl?: (url: string | null) => void;
+}
+
+export default function AudioRecorder({
+  upliftQueryAudioUrl = () => {},
+}: AudioRecorderProps) {
+  const [record, setRecord] = useState<RecordPlugin | null>(null);
+  const [progress, setProgress] = useState<string>('00:00');
+  const [recordedUrl, setRecordedUrl] = useState<string | null>(null);
+
   useEffect(() => {
     if (recordedUrl !== '') {
-        upliftQueryAudioUrl(recordedUrl);
+      upliftQueryAudioUrl(recordedUrl);
     }
-}, [recordedUrl]);
+  }, [recordedUrl, upliftQueryAudioUrl]);
 
   // Track states via React state instead of mutating DOM textContent/styles directly
-  const [recordingStatus, setRecordingStatus] = useState('idle'); // 'idle', 'recording', 'paused'
-  const [isBtnDisabled, setIsBtnDisabled] = useState(false);
+  const [recordingStatus, setRecordingStatus] = useState<RecordingStatus>('idle');
+  const [isBtnDisabled, setIsBtnDisabled] = useState<boolean>(false);
 
-  const wavesurferRef = useRef(null);
+  const wavesurferRef = useRef<WaveSurfer | null>(null);
 
   useEffect(() => {
+    const updateProgress = (time: number) => {
+      const formattedTime = [
+        Math.floor((time % 3600000) / 60000),
+        Math.floor((time % 60000) / 1000),
+      ]
+        .map((v) => (v < 10 ? '0' + v : String(v)))
+        .join(':');
+      setProgress(formattedTime);
+    };
+
     const createWaveSurfer = () => {
       if (wavesurferRef.current) {
         wavesurferRef.current.destroy();
@@ -37,12 +55,12 @@ export default function AudioRecorder({upliftQueryAudioUrl = () => {}}) {
         })
       );
 
-      newRecord.on('record-end', (blob) => {
+      newRecord.on('record-end', (blob: Blob) => {
         setRecordedUrl(URL.createObjectURL(blob));
         setRecordingStatus('idle');
       });
 
-      newRecord.on('record-progress', (time) => {
+      newRecord.on('record-progress', (time: number) => {
         updateProgress(time);
       });
 
@@ -59,16 +77,6 @@ export default function AudioRecorder({upliftQueryAudioUrl = () => {}}) {
     };
   }, []);
 
-  const updateProgress = (time) => {
-    const formattedTime = [
-      Math.floor((time % 3600000) / 60000),
-      Math.floor((time % 60000) / 1000),
-    ]
-      .map((v) => (v < 10 ? '0' + v : v))
-      .join(':');
-    setProgress(formattedTime);
-  };
-
   const handleRecordClick = () => {
     if (!record) return;
 
@@ -77,27 +85,48 @@ export default function AudioRecorder({upliftQueryAudioUrl = () => {}}) {
       // WaveSurfer 'record-end' event fires next, switching status back to 'idle'
     } else {
       setIsBtnDisabled(true);
-      record.startRecording().then(() => {
-        setRecordingStatus('recording');
-        setIsBtnDisabled(false);
-      }).catch((err) => {
-        console.error(err);
-        setIsBtnDisabled(false);
-      });
+      record
+        .startRecording()
+        .then(() => {
+          setRecordingStatus('recording');
+          setIsBtnDisabled(false);
+        })
+        .catch((err: unknown) => {
+          console.error(err);
+          setIsBtnDisabled(false);
+        });
     }
   };
 
   // Dynamic Button Styling Maps
-  const recordButtonStyles = {
+  const recordButtonStyles: Record<
+    RecordingStatus,
+    { backgroundColor: string; text: string }
+  > = {
     idle: { backgroundColor: '#28a745', text: 'Record' },
     recording: { backgroundColor: 'rgb(193, 45, 45)', text: 'Stop' },
-    paused: { backgroundColor: 'rgb(193, 45, 45)', text: 'Stop' }
+    paused: { backgroundColor: 'rgb(193, 45, 45)', text: 'Stop' },
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', width: '100%' }}>
-      <div id="control-buttons" style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'center' }}>
-
+    <div
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'center',
+        width: '100%',
+      }}
+    >
+      <div
+        id="control-buttons"
+        style={{
+          display: 'flex',
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
         {/* Start / Stop Button */}
         <button
           id="record"
@@ -117,16 +146,21 @@ export default function AudioRecorder({upliftQueryAudioUrl = () => {}}) {
       </div>
 
       <div id="progress" style={{ margin: '10px 0' }}>
-        {recordingStatus === 'idle' ? 'Ready to record' : `Recording Time: ${progress}`}
+        {recordingStatus === 'idle'
+          ? 'Ready to record'
+          : `Recording Time: ${progress}`}
       </div>
-      
+
       <br />
-      
+
       {/* WaveSurfer needs this node in the DOM to attach its instance, but we keep it hidden */}
       <div id="mic" style={{ display: 'none' }}></div>
-      
+
       {recordedUrl && (
-        <div id="recordings" style={{ width: '100%', marginTop: '10px', textAlign: 'center' }}>
+        <div
+          id="recordings"
+          style={{ width: '100%', marginTop: '10px', textAlign: 'center' }}
+        >
           <audio src={recordedUrl} controls style={{ width: '100%' }} />
         </div>
       )}
