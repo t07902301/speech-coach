@@ -51,7 +51,21 @@ const getFirstMatchIndex = (text: string, pattern: string): number => {
 
   return -1;
 };
-
+/**
+ * Renders text built from character-level timestamps and reports the timing range
+ * of any substring highlighted by the user.
+ *
+ * On `onMouseUp`, reads the active `window.getSelection()`, ignores empty or
+ * whitespace-only selections, finds the first match in the joined text using the
+ * KMP algorithm (`getFirstMatchIndex`), and invokes `onRangeSelected` with
+ * `{ start, end, text }` mapped from the matching character timestamps.
+ *
+ * Note: Duplicate substrings always resolve to their first occurrence in
+ * `timestamps` rather than the specific instance highlighted.
+ *
+ * @param props.timestamps - Ordered character entries with `text`, `start`, and `end`.
+ * @param props.onRangeSelected - Callback receiving the matched range and selected text.
+ */
 function TextSelector({ timestamps, onRangeSelected }: TextSelectorProps): React.JSX.Element {
   // Combine individual character objects back into a cohesive string
   const fullSentence = timestamps.map((item) => item.text).join('');
